@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="AZAAB logo">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1E1B4B" stroke="#00D68F" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Outer interlocking geometric A left & apex leg -->
+  <path d="M16 49L29.5 14H34.5L26 36.5H20.5L16 49Z" fill="#F8FAFC"/>
+  <!-- Outer right leg in electric mint emerald -->
+  <path d="M32 14L48 49H40.5L32 29.5L28 38.5L24.2 31.5L32 14Z" fill="#00D68F"/>
+  <!-- Interlocking crossbar bridge -->
+  <path d="M22.5 39H43L40.2 44.5H20.5L22.5 39Z" fill="#1E1B4B"/>
+  <path d="M22 39.2H42.2L39.8 44H19.8L22 39.2Z" fill="#00D68F"/>
+  <!-- Inner apex accent cutout -->
+  <polygon points="32,22 28.4,31.2 35.6,31.2" fill="#0B0A1F"/>
+</svg>

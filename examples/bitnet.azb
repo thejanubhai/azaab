@@ -1,0 +1,29 @@
+// 1.58-bit BitNet ternary dense layer (784 -> 10)
+// Packs 4 ternary weights {-1, 0, +1} per byte using I2_S layout.
+// Needs 240 B data RAM (196 B image + 40 B scores + 4 B acc). Fits in 512 B budget.
+
+budget ram = 512 B
+
+const W: Tensor[t2, 10, 784] = load("digits.t2.weights")
+
+device board {
+    fn read_image(out: &mut Tensor[t2, 784])
+    fn show(digit: u32)
+}
+
+fn main() {
+    let mut image: Tensor[t2, 784] = zeros()
+    let mut scores: Tensor[i32, 10] = zeros()
+
+    board.read_image(&mut image)
+
+    for i in 0..10 {
+        let mut acc: i32 = 0
+        for j in 0..784 {
+            acc = acc + i32(W[i, j]) * i32(image[j])
+        }
+        scores[i] = acc
+    }
+
+    board.show(argmax(&scores))
+}

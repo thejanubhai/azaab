@@ -1,0 +1,56 @@
+// CCTV Anomaly Detector using Hyperdimensional Computing (HDC / VSA) in pure bitwise ops.
+// Each Hyper[512] vector takes only 64 B of RAM. No floats, no GPU, no backpropagation.
+
+budget ram = 512 B
+budget ops = 200
+
+device cctv {
+    fn normal_distance(bits: u32)
+    fn anomaly_distance(bits: u32)
+    fn alert(flag: u32)
+}
+
+fn main() {
+    let mut zone: Hyper[512] = zeros()
+    let mut normal_frame: Hyper[512] = zeros()
+    let mut motion_frame: Hyper[512] = zeros()
+    let mut sig_normal: Hyper[512] = zeros()
+    let mut sig_motion: Hyper[512] = zeros()
+    let mut shifted: Hyper[512] = zeros()
+
+    // Encode static camera zone + learned normal frame pattern
+    hset(&mut zone, 3, 1)
+    hset(&mut zone, 19, 1)
+    hset(&mut zone, 127, 1)
+    hset(&mut zone, 411, 1)
+
+    hset(&mut normal_frame, 5, 1)
+    hset(&mut normal_frame, 42, 1)
+    hset(&mut normal_frame, 200, 1)
+
+    // Bind zone + normal signature via bitwise XOR
+    hbind(&zone, &normal_frame, &mut sig_normal)
+
+    // Identical normal observation has Hamming distance 0
+    hbind(&zone, &normal_frame, &mut shifted)
+    let d_norm: u32 = hsim(&sig_normal, &shifted)
+    cctv.normal_distance(d_norm)
+
+    // Motion event flips several sensor bits and shifts sequence position via cyclic rotate
+    hset(&mut motion_frame, 5, 1)
+    hset(&mut motion_frame, 88, 1)
+    hset(&mut motion_frame, 144, 1)
+    hset(&mut motion_frame, 300, 1)
+    hset(&mut motion_frame, 389, 1)
+    hpermute(&motion_frame, 7, &mut shifted)
+    hbind(&zone, &shifted, &mut sig_motion)
+
+    let d_anom: u32 = hsim(&sig_normal, &sig_motion)
+    cctv.anomaly_distance(d_anom)
+
+    if d_anom > 4 {
+        cctv.alert(1)
+    } else {
+        cctv.alert(0)
+    }
+}

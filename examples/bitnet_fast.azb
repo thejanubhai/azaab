@@ -1,0 +1,28 @@
+// 1.58-bit BitNet inference with packed `.azm` weights and `tdot(W, row, &x)`.
+// Runs identically on the VM (`azaab run --backend vm`) and native C99 backend.
+
+budget ram = 512 B
+
+const W: Tensor[t2, 10, 784] = load("models/digits_proto.azm")
+
+device board {
+    fn show(digit: u32)
+}
+
+fn main() {
+    let mut image: Tensor[t2, 784] = zeros()
+    let mut scores: Tensor[i32, 10] = zeros()
+
+    // Seed an active synthetic stroke pattern aligned with row 3 prototype weights
+    for k in 0..784 {
+        if (k + 3) % 7 == 0 {
+            image[k] = 1
+        }
+    }
+
+    for i in 0..10 {
+        scores[i] = tdot(W, i, &image)
+    }
+
+    board.show(argmax(&scores))
+}

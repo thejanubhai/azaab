@@ -1,0 +1,56 @@
+// Bare-metal sensor hub demonstrating capability-gated I/O and static `par` RAM summing.
+// Both parallel branches write to disjoint buffers; peak RAM sums the branches.
+
+budget ram = 256 B
+
+device sensors {
+    fn read_temp(out: &mut Tensor[i8, 16])
+    fn read_accel(out: &mut Tensor[i8, 24])
+}
+
+device console {
+    fn report(code: u32)
+}
+
+fn sum_samples(data: &Tensor[i8, 16]) -> i32 {
+    let mut total: i32 = 0
+    for i in 0..16 {
+        total = total + i32(data[i])
+    }
+    return total
+}
+
+fn main() {
+    let mut temp: Tensor[i8, 16] = zeros()
+    let mut accel: Tensor[i8, 24] = zeros()
+
+    sensors.read_temp(&mut temp)
+    sensors.read_accel(&mut accel)
+
+    let mut temp_energy: i32 = 0
+    let mut accel_peak: i32 = 0
+
+    par {
+        let mut t_sum: i32 = sum_samples(&temp)
+        if t_sum < 0 {
+            t_sum = 0 - t_sum
+        }
+        temp_energy = t_sum
+    } {
+        let mut max_a: i32 = 0
+        for j in 0..24 {
+            let v: i32 = i32(accel[j])
+            if v > max_a {
+                max_a = v
+            }
+        }
+        accel_peak = max_a
+    }
+
+    let status: i32 = temp_energy + accel_peak
+    if status >= 0 {
+        console.report(u32(status))
+    } else {
+        console.report(0)
+    }
+}

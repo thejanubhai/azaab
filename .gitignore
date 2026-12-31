@@ -1,0 +1,10 @@
+/target
+*.c
+*.exe
+*.out
+*.wasm
+*.o
+*.obj
+*.pdb
+*.ilk
+.DS_Store

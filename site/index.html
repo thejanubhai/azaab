@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AZAAB: Run AI Anywhere. Prove Your RAM.</title>
+  <meta name="description" content="AZAAB is an open-source, compile-time RAM-budgeted systems and local AI programming language with native 1.58-bit BitNet tensors and zero-heap hardened C99 output.">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <img src="assets/logo.svg" alt="AZAAB mark" width="30" height="30">
+        <span>AZAAB</span>
+        <span class="brand-domain">azaab.org</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#playground">Playground</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="https://github.com/thejanubhai/azaab/blob/main/SPEC_v0.1.md">Docs</a>
+        <a href="https://github.com/thejanubhai/azaab" class="keep-mobile">GitHub</a>
+        <span class="badge">v0.4.0 Alpha</span>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-eyebrow">
+          <span class="dot"></span>
+          <span>Zero external dependencies · Pure Rust bootstrap · Apache 2.0</span>
+        </div>
+        <h1>Run AI Anywhere.<br><span class="accent">Prove Your RAM.</span></h1>
+        <p class="hero-sub">
+          An open-source systems and local AI programming language that mathematically proves your
+          peak data RAM fits your hardware budget at compile time, with native 1.58-bit BitNet
+          tensors, capability-gated I/O, and zero-heap C99 output. No GPU lock-in. No cloud dependency.
+        </p>
+        <div class="hero-actions">
+          <a href="#playground" class="btn btn-primary">Try Live Playground</a>
+          <a href="https://github.com/thejanubhai/azaab" class="btn btn-secondary">View on GitHub</a>
+        </div>
+        <div class="quickstart">
+          <code id="quickstart-cmd"><span class="prompt">$</span>git clone https://github.com/thejanubhai/azaab.git && cd azaab && cargo run -- build examples/bitnet.azb</code>
+          <button type="button" class="copy-btn" id="copy-quickstart">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="playground" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Interactive Compiler</div>
+          <h2 class="section-title">Live RAM-Budget Playground</h2>
+          <p class="section-desc">
+            Runs entirely in your browser with zero network calls. Mirrors the Rust compiler
+            pipeline: static RAM proof, <code>par</code> branch summing, immutability checks,
+            recursion blocker, capability gate, 3-level IR, and hardened C99 codegen.
+          </p>
+        </div>
+
+        <div class="playground-shell">
+          <div class="preset-bar" role="group" aria-label="Example presets">
+            <span class="preset-label">Presets</span>
+            <button type="button" class="preset-btn active" data-preset="digits">Over-Budget (i8: 828 B)</button>
+            <button type="button" class="preset-btn" data-preset="bitnet">BitNet Pass (t2: 240 B)</button>
+            <button type="button" class="preset-btn" data-preset="bitnet_fused">Fused tmatvec (236 B)</button>
+            <button type="button" class="preset-btn" data-preset="trainer">On-Device AI Trainer (256 B)</button>
+            <button type="button" class="preset-btn" data-preset="ssm">Constant-RAM SSM (O(1))</button>
+            <button type="button" class="preset-btn" data-preset="sensor_hub">Parallel Sensor Hub (par)</button>
+            <button type="button" class="preset-btn" data-preset="exfil">Capability Security Trap</button>
+            <button type="button" class="preset-btn" data-preset="recursion">Recursion Trap</button>
+          </div>
+
+          <div class="ram-meter">
+            <div class="ram-meter-top">
+              <span class="ram-status pass" id="ram-status">Evaluating...</span>
+              <div class="ram-metrics">
+                <span>Data RAM: <strong id="ram-peak">0 B</strong> / <strong id="ram-budget">0 B</strong></span>
+                <span>Flash ROM: <strong id="ram-flash">0 B</strong></span>
+              </div>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill" id="meter-fill" style="width: 0%;"></div>
+            </div>
+            <div class="ram-pills" id="ram-pills"></div>
+          </div>
+
+          <div class="split-pane">
+            <div class="pane-left">
+              <div class="pane-head">
+                <span id="editor-filename">examples/digits.azb</span>
+                <span>edit to re-verify live</span>
+              </div>
+              <textarea id="code-editor" class="editor" spellcheck="false" aria-label="AZAAB source code editor"></textarea>
+            </div>
+
+            <div class="pane-right">
+              <div class="pane-head">
+                <div class="tabs" role="tablist" aria-label="Compiler output tabs">
+                  <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="check">azaab check</button>
+                  <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="ir">3-Level IR</button>
+                  <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="c99">Hardened C99</button>
+                </div>
+              </div>
+              <pre id="compiler-output" class="output"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Compile-Time Guarantees</div>
+          <h2 class="section-title">Fail Loudly Before a Single Byte Ships</h2>
+          <p class="section-desc">Every AZAAB program is rejected at compile time if it violates memory, concurrency, stack, or hardware capability rules.</p>
+        </div>
+
+        <div class="grid-4">
+          <article class="card">
+            <span class="card-tag">01 / RAM PROOF</span>
+            <h3>Static RAM Proof</h3>
+            <p>Mandatory <code>budget ram</code> declaration. Sequential scopes reuse slots (<code>max</code>), <code>par</code> branches sum (<code>A + B</code>), and <code>const</code> weights stay in Flash ROM.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">02 / TERNARY AI</span>
+            <h3>Native 1.58-bit BitNet</h3>
+            <p><code>t2</code> ternary values (<code>-1, 0, +1</code>) pack 4 weights per byte using <code>I2_S</code> layout (<code>ceil(n / 4)</code>) directly in the type system and code generator.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">03 / CAPABILITIES</span>
+            <h3>Capability Security Gate</h3>
+            <p>Every I/O call must match an explicit top-level <code>device</code> declaration. Undeclared devices or methods trigger an immediate <code>security error</code>.</p>
+          </article>
+          <article class="card">
+            <span class="card-tag">04 / ZERO HEAP</span>
+            <h3>Zero-Heap Hardening</h3>
+            <p>No <code>malloc</code>, <code>calloc</code>, <code>realloc</code>, or <code>free</code> ever emitted. Every tensor index, arithmetic op, and ternary unpack carries explicit trap checks.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Compiler Pipeline</div>
+          <h2 class="section-title">3-Level IR Without LLVM Bloat</h2>
+          <p class="section-desc">Zero external crates and pure Rust <code>std</code> keep full clean builds under two seconds with a minimal supply-chain surface.</p>
+        </div>
+
+        <div class="ir-flow">
+          <div class="ir-node">
+            <div class="ir-step">Input</div>
+            <h4>.azb Source</h4>
+            <p>Lexer, recursive-descent parser, strict types, borrow rules, <code>par</code> race guard.</p>
+          </div>
+          <div class="ir-node highlight">
+            <div class="ir-step">Level 1</div>
+            <h4>System Graph</h4>
+            <p>RAM budget, Flash constant inventory, device capabilities, acyclic call DAG.</p>
+          </div>
+          <div class="ir-node highlight">
+            <div class="ir-step">Level 2</div>
+            <h4>Computation IR</h4>
+            <p>Structured tensor ops, explicit loop bounds, <code>T2_LOAD</code>/<code>T2_STORE</code>, variable lifetimes.</p>
+          </div>
+          <div class="ir-node highlight">
+            <div class="ir-step">Level 3</div>
+            <h4>Machine IR</h4>
+            <p>Static slot offsets, <code>PAR_SUM_BARRIER</code>, <code>TRAP_BOUNDS</code>, <code>TRAP_OVERFLOW</code>.</p>
+          </div>
+          <div class="ir-node">
+            <div class="ir-step">Backend</div>
+            <h4>C99 / Native / WASM</h4>
+            <p>Zero-heap hardened C99 compiled via <code>clang</code>, <code>gcc</code>, or <code>emcc</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="benchmarks" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Real v0.1 Measurements</div>
+          <h2 class="section-title">Exact Static Footprint: <code>i8</code> vs BitNet <code>t2</code></h2>
+          <p class="section-desc">Measured directly by <code>azaab check</code> on a 784 → 10 dense classifier layer under a strict 512 B data RAM budget. Zero synthetic benchmarks.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Example Program</th>
+                <th>Element Type</th>
+                <th>Input Buffer</th>
+                <th>Scores + Acc</th>
+                <th>Peak Data RAM</th>
+                <th>Flash Weights</th>
+                <th>512 B Budget</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">examples/digits.azb</td>
+                <td class="mono">i8 (8-bit)</td>
+                <td class="mono">784 B</td>
+                <td class="mono">40 B + 4 B</td>
+                <td class="mono"><strong>828 B</strong></td>
+                <td class="mono">7,840 B</td>
+                <td><span class="pill-fail">FAIL (+316 B)</span></td>
+              </tr>
+              <tr>
+                <td class="mono">examples/bitnet.azb</td>
+                <td class="mono">t2 (1.58-bit I2_S)</td>
+                <td class="mono">196 B</td>
+                <td class="mono">40 B + 4 B</td>
+                <td class="mono"><strong>240 B</strong></td>
+                <td class="mono">1,960 B</td>
+                <td><span class="pill-pass">PASS (3.45× RAM, 4× Flash)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Trajectory</div>
+          <h2 class="section-title">Roadmap to Self-Hosting</h2>
+          <p class="section-desc">Transparent milestones from the pure-Rust bootstrap compiler to AZAAB compiling itself.</p>
+        </div>
+
+        <div class="roadmap-grid">
+          <article class="roadmap-card shipped">
+            <div class="roadmap-ver">
+              <span>v0.1.0 Alpha</span>
+              <span class="pill-pass">Shipped</span>
+            </div>
+            <h4>RAM Proof &amp; BitNet Core</h4>
+            <ul>
+              <li>Zero-dep Rust bootstrap compiler</li>
+              <li>3-level IR &amp; static RAM verifier</li>
+              <li>Native <code>t2</code> I2_S packing &amp; C99 traps</li>
+              <li><code>par</code> race guard &amp; capability gate</li>
+            </ul>
+          </article>
+
+          <article class="roadmap-card shipped">
+            <div class="roadmap-ver">
+              <span>v0.2.0 Alpha</span>
+              <span class="pill-pass">Shipped</span>
+            </div>
+            <h4>Standalone Toolchain</h4>
+            <ul>
+              <li>Native <code>.azm</code> model format &amp; quantizer</li>
+              <li>Native <code>.azbc</code> bytecode &amp; zero-heap VM</li>
+              <li>Mul-free <code>tdot</code> + zero-skip sparsity</li>
+              <li>Static arena liveness coloring</li>
+            </ul>
+          </article>
+
+          <article class="roadmap-card shipped">
+            <div class="roadmap-ver">
+              <span>v0.3.0 Alpha</span>
+              <span class="pill-pass">Shipped</span>
+            </div>
+            <h4>SWAR AI &amp; On-Device Training</h4>
+            <ul>
+              <li>SWAR 32-weight zero-skip kernel</li>
+              <li>Fused <code>tmatvec</code> &amp; safe <code>clamp</code></li>
+              <li><code>azaab disasm</code> bytecode auditor</li>
+              <li>256 B on-device AI trainer demo</li>
+            </ul>
+          </article>
+
+          <article class="roadmap-card">
+            <div class="roadmap-ver">
+              <span>v1.0</span>
+              <span class="mono" style="font-size:0.74rem;color:var(--muted);">Goal</span>
+            </div>
+            <h4>Self-Hosting Compiler</h4>
+            <ul>
+              <li>Compiler rewritten in <code>.azb</code></li>
+              <li>Memory-budgeted compiler passes</li>
+              <li>Frozen v1.0 formal specification</li>
+              <li>Reproducible bootstrap chain</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>AZAAB v0.4.0 Alpha · Created by Sheikh Muhammad Amir Arsalan Ullah Chishti · Apache 2.0 License · Zero telemetry, no cloud dependency.</div>
+      <div class="footer-links">
+        <a href="https://github.com/thejanubhai/azaab">GitHub</a>
+        <a href="https://github.com/thejanubhai/azaab/blob/main/SPEC_v0.1.md">SPEC v0.1</a>
+        <a href="https://github.com/thejanubhai/azaab/blob/main/ARCHITECTURE.md">Architecture</a>
+        <a href="https://github.com/thejanubhai/azaab/blob/main/SECURITY.md">Security</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="playground.js"></script>
+</body>
+</html>

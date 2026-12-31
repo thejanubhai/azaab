@@ -1,0 +1,60 @@
+// On-Device AI Training in pure AZAAB: no Python, no GPU, no heap, 256 B RAM budget.
+// Trains an integer Perceptron classifier in-place directly on labeled 2D feature points
+// until every sample is classified with 0 errors.
+
+budget ram = 256 B
+
+device trainer {
+    fn final_errors(count: i32)
+    fn converged(flag: u32)
+}
+
+fn predict(w: &Tensor[i32, 2], bias: i32, x0: i32, x1: i32) -> i32 {
+    let score: i32 = w[0] * x0 + w[1] * x1 + bias
+    if score >= 0 {
+        return 1
+    }
+    return -1
+}
+
+fn main() {
+    // 4 linearly separable points: (x0, x1) -> label {-1, +1}
+    // Positive when x0 + x1 > 0
+    let mut xs0: Tensor[i32, 4] = zeros()
+    let mut xs1: Tensor[i32, 4] = zeros()
+    let mut ys: Tensor[i32, 4] = zeros()
+
+    xs0[0] = 2;  xs1[0] = 3;  ys[0] = 1
+    xs0[1] = 3;  xs1[1] = 1;  ys[1] = 1
+    xs0[2] = -2; xs1[2] = -1; ys[2] = -1
+    xs0[3] = -3; xs1[3] = -2; ys[3] = -1
+
+    // Trainable parameters, initialized negatively so the loop has to learn.
+    let mut w: Tensor[i32, 2] = zeros()
+    w[0] = -1
+    w[1] = -1
+    let mut bias: i32 = -2
+    let mut last_errors: i32 = 4
+
+    // Integer perceptron loop with a fixed epoch bound.
+    for epoch in 0..16 {
+        let mut errors: i32 = 0
+        for i in 0..4 {
+            let pred: i32 = predict(&w, bias, xs0[i], xs1[i])
+            if pred != ys[i] {
+                w[0] = clamp(w[0] + ys[i] * xs0[i], -32, 32)
+                w[1] = clamp(w[1] + ys[i] * xs1[i], -32, 32)
+                bias = clamp(bias + ys[i], -32, 32)
+                errors = errors + 1
+            }
+        }
+        last_errors = errors
+    }
+
+    trainer.final_errors(last_errors)
+    if last_errors == 0 {
+        trainer.converged(1)
+    } else {
+        trainer.converged(0)
+    }
+}

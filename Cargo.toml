@@ -1,0 +1,18 @@
+[package]
+name = "azaab"
+version = "0.4.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["Sheikh Muhammad Amir Arsalan Ullah Chishti"]
+description = "AZAAB v0.4.0 Alpha: physics-budgeted systems and local AI language with auto T-MAC LUT kernels, Flash-paged StreamTensor, Hyper[N] HDC, native AZBC1 VM, and mesh layer planning"
+repository = "https://github.com/thejanubhai/azaab"
+homepage = "https://azaab.org"
+readme = "README.md"
+keywords = ["compiler", "ram-budget", "bitnet", "embedded", "ai"]
+categories = ["compilers", "command-line-utilities", "embedded"]
+
+[[bin]]
+name = "azaab"
+path = "src/main.rs"
+
+[dependencies]

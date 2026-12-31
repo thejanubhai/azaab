@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x86_64
+          - os: macos-latest
+            target: macos-arm64
+          - os: windows-latest
+            target: windows-x86_64
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --verbose
+      - run: cargo build --release
+
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist/pkg
+          cp target/release/azaab README.md LICENSE dist/pkg/
+          cp -r examples dist/pkg/
+          tar -czf "dist/azaab-${{ github.ref_name }}-${{ matrix.target }}.tar.gz" -C dist/pkg .
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist\pkg | Out-Null
+          Copy-Item target\release\azaab.exe, README.md, LICENSE dist\pkg\
+          Copy-Item -Recurse examples dist\pkg\
+          Compress-Archive -Path dist\pkg\* -DestinationPath "dist\azaab-${{ github.ref_name }}-${{ matrix.target }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: azaab-${{ matrix.target }}
+          path: dist/azaab-*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        working-directory: artifacts
+        run: sha256sum azaab-* > SHA256SUMS.txt
+
+      - name: Create Draft GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: "AZAAB ${{ github.ref_name }} Alpha"
+          files: artifacts/*
+          generate_release_notes: true

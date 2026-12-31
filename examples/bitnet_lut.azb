@@ -1,0 +1,27 @@
+// Compiler-compiled T-MAC table-lookup ternary inference with full physics budgets.
+// Enforces Data RAM, Flash ROM, and worst-case ops at compile time.
+
+budget ram = 512 B
+budget flash = 4 KiB
+budget ops = 12000
+
+const W: Tensor[t2, 10, 784] = load("models/digits_proto.azm")
+
+device board {
+    fn show(digit: u32)
+}
+
+fn main() {
+    let mut image: Tensor[t2, 784] = zeros()
+    let mut scores: Tensor[i32, 10] = zeros()
+
+    for k in 0..784 {
+        if (k + 3) % 7 == 0 {
+            image[k] = 1
+        }
+    }
+
+    tmatvec_lut(W, &image, &mut scores)
+
+    board.show(argmax(&scores))
+}

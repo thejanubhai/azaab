@@ -1,0 +1,26 @@
+// Flash-paged streaming inference: 25,088 B packed t2 weights against a 1024 B RAM budget.
+// Streams 4 rows (784 B) at a time through `AzmStreamReader` + T-MAC LUT.
+
+budget ram = 1024 B
+budget flash = 32 KiB
+
+const BIG_W: StreamTensor[t2, 128, 784, 4] = load("models/stream_128x784.azm")
+
+device board {
+    fn best_row(idx: u32)
+}
+
+fn main() {
+    let mut image: Tensor[t2, 784] = zeros()
+    let mut scores: Tensor[i32, 128] = zeros()
+
+    for k in 0..784 {
+        if (k + 5) % 7 == 0 {
+            image[k] = 1
+        }
+    }
+
+    stream_matvec(BIG_W, &image, &mut scores)
+
+    board.best_row(argmax(&scores))
+}

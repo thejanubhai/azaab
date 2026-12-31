@@ -1,0 +1,50 @@
+// Constant-RAM State-Space AI Loop (Mamba / RWKV style): O(1) memory at any context length.
+// Unlike Transformers whose KV-cache grows linearly with prompt length, this hidden state
+// stays fixed at 64 B whether processing 64 tokens or 1,000,000 tokens.
+//
+// Also demonstrates static scratchpad arena liveness coloring: sequential buffers whose
+// lifetimes do not overlap automatically share RAM bytes.
+
+budget ram = 512 B
+
+const W_STATE: Tensor[t2, 16, 16] = load("models/ssm_state.azm")
+
+device console {
+    fn report(val: i32)
+}
+
+fn main() {
+    // Stage 1 scratchpad; dies before the recurrent loop so arena coloring reuses its slot.
+    let mut tok_scratch: Tensor[i8, 64] = zeros()
+    tok_scratch[0] = 1
+    let seed: i32 = i32(tok_scratch[0])
+
+    // Fixed O(1) recurrent hidden state (16 x i32 = 64 B regardless of context length)
+    let mut state: Tensor[i32, 16] = zeros()
+    state[0] = seed
+
+    // Stream 64 tokens in fixed 64 B state RAM without growing a KV cache.
+    for step in 0..64 {
+        let mut next_state: Tensor[i32, 16] = zeros()
+        for r in 0..16 {
+            let proj: i32 = tdot(W_STATE, r, &state)
+            let decayed: i32 = proj + state[r]
+            if decayed > 1000 {
+                next_state[r] = 1000
+            } else if decayed < -1000 {
+                next_state[r] = -1000
+            } else {
+                next_state[r] = decayed
+            }
+        }
+        for r in 0..16 {
+            state[r] = next_state[r]
+        }
+        // Feed token signal deterministically into lane 0
+        if step % 8 == 0 {
+            state[0] = state[0] + 1
+        }
+    }
+
+    console.report(state[0])
+}

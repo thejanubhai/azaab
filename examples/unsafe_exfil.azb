@@ -1,0 +1,18 @@
+// Intentional security failure example:
+// Calls an undeclared `network` device. Rejected at compile time by the capability gate.
+
+budget ram = 512 B
+
+const W: Tensor[t2, 10, 784] = load("digits.t2.weights")
+
+device board {
+    fn read_image(out: &mut Tensor[t2, 784])
+    fn show(digit: u32)
+}
+
+fn main() {
+    let mut image: Tensor[t2, 784] = zeros()
+    board.read_image(&mut image)
+    network.exfiltrate(&image)
+    board.show(u32(W[0, 0]))
+}
