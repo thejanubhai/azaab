@@ -1,0 +1,70 @@
+// AZAAB RX24T thermostat control-loop prototype.
+// This is AZAAB source code, not yet RX24T machine code or flashable firmware.
+// Temperatures are represented in centi-degrees Celsius: 2460 = 24.60 C.
+
+budget ram = 128 B
+
+device rx24t_hal {
+    fn read_room_temp_centi(out: &mut i32)
+    fn read_target_temp_centi(out: &mut i32)
+    fn read_hardware_fault(out: &mut bool)
+    fn demand_is_safe(compressor_percent: i32, fan_percent: i32, approved: &mut bool)
+    fn set_indoor_fan_percent(percent: i32)
+    fn request_compressor_percent(percent: i32)
+    fn report_status(code: i32)
+}
+
+fn main() {
+    let mut room_temp: i32 = 0
+    let mut target_temp: i32 = 2400
+    let mut hardware_fault: bool = false
+    let mut approved: bool = false
+    let mut compressor_demand: i32 = 0
+    let mut fan_demand: i32 = 0
+
+    // Ten bounded samples for the first bring-up test.
+    // A real continuous controller requires a target-supported scheduler/loop.
+    for cycle in 0..10 {
+        rx24t_hal.read_room_temp_centi(&mut room_temp)
+        rx24t_hal.read_target_temp_centi(&mut target_temp)
+        rx24t_hal.read_hardware_fault(&mut hardware_fault)
+
+        compressor_demand = 0
+        fan_demand = 30
+        approved = false
+
+        if hardware_fault {
+            compressor_demand = 0
+            fan_demand = 0
+        } else {
+            let difference: i32 = room_temp - target_temp
+
+            if difference > 500 {
+                compressor_demand = 100
+                fan_demand = 100
+            } else if difference > 300 {
+                compressor_demand = 75
+                fan_demand = 80
+            } else if difference > 150 {
+                compressor_demand = 50
+                fan_demand = 60
+            } else if difference > 50 {
+                compressor_demand = 25
+                fan_demand = 40
+            }
+        }
+
+        rx24t_hal.demand_is_safe(compressor_demand, fan_demand, &mut approved)
+
+        if approved {
+            rx24t_hal.request_compressor_percent(compressor_demand)
+            rx24t_hal.set_indoor_fan_percent(fan_demand)
+            rx24t_hal.report_status(compressor_demand)
+        } else {
+            // Fail closed at the request layer. Actual safety behavior must
+            // be defined by the AC manufacturer's hardware protection design.
+            rx24t_hal.request_compressor_percent(0)
+            rx24t_hal.report_status(-1)
+        }
+    }
+}
