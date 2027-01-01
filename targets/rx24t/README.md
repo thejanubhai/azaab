@@ -63,7 +63,7 @@ compiler, RX24T emulator, development board or physical AC.
 
 ## Cross-compiler backend bridge (first implementation layer)
 
-`Makefile`, `toolchain.env.example` and `BACKEND_STATUS.md` now provide a cross-compile path from AZAAB C99 output to an RX relocatable object. This is a bootstrap bridge, not direct RXv2 code generation: the external RX compiler still performs instruction selection, register allocation, ABI lowering and object emission.
+`Makefile`, `toolchain.env.example` and `BACKEND_STATUS.md` now provide a cross-compile path from AZAAB C99 output to an RX relocatable object. AZAAB now emits a freestanding C99 variant for this target: it excludes hosted stdio/stdlib trap handling and emits device methods as external HAL symbols rather than simulator stubs. This is still a bootstrap bridge, not direct RXv2 code generation: the external RX compiler performs instruction selection, register allocation, ABI lowering and object emission.
 
 Run from the repository root:
 
@@ -74,7 +74,7 @@ make -C targets/rx24t compile \\
   RX_CPU_FLAGS="<verified flags for your installed compiler>"
 ```
 
-The CPU flags are intentionally not guessed. Check the exact toolchain's supported RX CPU options, then inspect the object with the `inspect` target. The current C99 runtime uses hosted trap helpers, so this object stage is not a complete bare-metal link.
+The CPU flags are intentionally not guessed. Check the exact toolchain's supported RX CPU options, then inspect the object with the `inspect` target. The generated source still requires a board-provided implementation for every declared device method, a fail-stop/watchdog policy, and any C runtime primitives such as memory helpers used by generated code. This object stage is not a complete bare-metal link.
 
 ## Native backend work still required
 
