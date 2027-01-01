@@ -1,6 +1,6 @@
 # AZAAB RX24T bring-up
 
-Status: **improved source-level prototype; target backend not implemented**.
+Status: **source prototype plus RX cross-compiler bridge; native AZAAB RXv2 backend not implemented**.
 
 ## Target selection
 
@@ -61,7 +61,22 @@ PWM, timers, watchdog, serial links or outdoor inverter communication.
 These are expected source-level decisions, not test results from an AZAAB
 compiler, RX24T emulator, development board or physical AC.
 
-## Backend work still required
+## Cross-compiler backend bridge (first implementation layer)
+
+`Makefile`, `toolchain.env.example` and `BACKEND_STATUS.md` now provide a cross-compile path from AZAAB C99 output to an RX relocatable object. This is a bootstrap bridge, not direct RXv2 code generation: the external RX compiler still performs instruction selection, register allocation, ABI lowering and object emission.
+
+Run from the repository root:
+
+```sh
+make -C targets/rx24t compile \\
+  SOURCE=../../examples/rx24t_thermostat.azb \\
+  RX_CC=rx-elf-gcc \\
+  RX_CPU_FLAGS="<verified flags for your installed compiler>"
+```
+
+The CPU flags are intentionally not guessed. Check the exact toolchain's supported RX CPU options, then inspect the object with the `inspect` target. The current C99 runtime uses hosted trap helpers, so this object stage is not a complete bare-metal link.
+
+## Native backend work still required
 
 1. RXv2 target model and instruction selection.
 2. ABI, register allocation, calling convention, object format and relocations.
