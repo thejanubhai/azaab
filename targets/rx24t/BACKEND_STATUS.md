@@ -18,7 +18,7 @@ GCC RX documentation describes generic RX200/RX600 CPU selections, while RX asse
 
 ```sh
 make -C targets/rx24t compile \
-  SOURCE=examples/rx24t_thermostat.azb \
+  SOURCE=../../examples/rx24t_thermostat.azb \
   RX_CC=rx-elf-gcc \
   RX_CPU_FLAGS="<verified flags for the installed compiler>"
 ```
