@@ -115,7 +115,9 @@ impl Codegen {
         if self.freestanding {
             self.line("static void azb_trap(const char *msg) {");
             self.line("    (void)msg;");
-            self.line("    for (;;) { /* fail-stop; board watchdog/reset policy owns recovery */ }");
+            self.line(
+                "    for (;;) { /* fail-stop; board watchdog/reset policy owns recovery */ }",
+            );
             self.line("}");
         } else {
             self.line("static void azb_trap(const char *msg) {");
