@@ -74,7 +74,11 @@ make -C targets/rx24t compile \\
   RX_CPU_FLAGS="<verified flags for your installed compiler>"
 ```
 
-The CPU flags are intentionally not guessed. Check the exact toolchain's supported RX CPU options, then inspect the object with the `inspect` target. The generated source still requires a board-provided implementation for every declared device method, a fail-stop/watchdog policy, and any C runtime primitives such as memory helpers used by generated code. This object stage is not a complete bare-metal link.
+The CPU flags are intentionally not guessed. Check the exact toolchain's supported RX CPU options, then inspect the object with the `inspect` target. `make -C targets/rx24t inspect-abi` builds a separate ABI probe and disassembles it; compare that output with `ABI.md` before selecting an ABI profile. The generated source still requires a board-provided implementation for every declared device method, a fail-stop/watchdog policy, and any C runtime primitives such as memory helpers used by generated code. This object stage is not a complete bare-metal link.
+
+## ABI investigation
+
+See `ABI.md` and `abi_probe.c`. The reference ABI facts are documented from Renesas CC-RX material, but GNU RX toolchains and their options must be checked independently. Do not wire the native backend to an assumed ABI until the probe is compiled and its disassembly is reviewed.
 
 ## Native backend work still required
 
