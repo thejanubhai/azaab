@@ -41,3 +41,6 @@ jobs:
 
       - name: Validate RX24T AZAAB source
         run: cargo run --release -- check examples/rx24t_thermostat.azb
+
+      - name: Emit freestanding RX24T C99 target
+        run: cargo run --release -- build examples/rx24t_thermostat.azb --target rx24t -o rx24t_thermostat.rx24t.c
