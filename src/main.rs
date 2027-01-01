@@ -397,7 +397,11 @@ fn cmd_build(args: &[String]) {
             println!("emitted hardened C99: {}", c_path.display());
         }
         Target::Rx24t => {
-            let c_source = emit_rx24t_c99(&artifact.checked, &artifact.report, &artifact.loaded_consts);
+            let c_source = emit_rx24t_c99(
+                &artifact.checked,
+                &artifact.report,
+                &artifact.loaded_consts,
+            );
             let c_path = output.unwrap_or_else(|| PathBuf::from(format!("{}.rx24t.c", stem)));
             if let Err(e) = fs::write(&c_path, c_source) {
                 eprintln!("io error: failed to write `{}`: {}", c_path.display(), e);
