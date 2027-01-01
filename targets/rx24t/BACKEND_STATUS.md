@@ -27,7 +27,7 @@ Inspect generated instructions:
 
 ```sh
 make -C targets/rx24t inspect \
-  SOURCE=examples/rx24t_thermostat.azb \
+  SOURCE=../../examples/rx24t_thermostat.azb \
   RX_CC=rx-elf-gcc \
   RX_CPU_FLAGS="<verified flags for the installed compiler>"
 ```
@@ -40,6 +40,6 @@ make -C targets/rx24t inspect \
 - Concrete ADC, timer, watchdog, PWM and communication HAL.
 - Final ELF/HEX/S-record image and programmer integration.
 
-The generated C currently includes hosted safety helpers (stdio.h and stdlib.h). A bare-metal link therefore needs a deliberate trap/runtime replacement or a suitable C library. The relocatable-object stage deliberately does not claim to produce firmware.
+The RX24T C emitter excludes hosted stdio/stdlib trap handling and declares device methods as external HAL symbols. The current generated code still includes string.h for memory helpers; the final bare-metal runtime must provide those primitives, trap/watchdog policy and every declared HAL method. The relocatable-object stage deliberately does not claim to produce firmware.
 
 Do not flash the object or connect it to the AC power stage.
