@@ -1119,7 +1119,7 @@ pub fn find_c_compiler(target: Target) -> Option<PathBuf> {
     let candidates: Vec<&str> = match target {
         Target::Wasm => vec!["emcc"],
         Target::Native => vec!["clang", "gcc"],
-        Target::C99 | Target::Azbc => return None,
+        Target::C99 | Target::Azbc | Target::Rx24t => return None,
     };
 
     for tool in candidates {
