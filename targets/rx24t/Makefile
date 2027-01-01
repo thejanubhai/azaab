@@ -11,11 +11,12 @@ BUILD_DIR ?= build
 NAME ?= $(basename $(notdir $(SOURCE)))
 C_SOURCE := $(BUILD_DIR)/$(NAME).c
 OBJECT := $(BUILD_DIR)/$(NAME).o
+ABI_OBJECT := $(BUILD_DIR)/abi_probe.o
 RX_CPU_FLAGS ?=
 CFLAGS ?= -std=c99 -Os -ffreestanding -fno-common -fno-builtin
 INCLUDES ?=
 
-.PHONY: all compile inspect clean check-config
+.PHONY: all compile inspect abi-probe inspect-abi clean check-config
 all: compile
 
 check-config:
@@ -39,6 +40,14 @@ $(OBJECT): $(C_SOURCE)
 
 inspect: $(OBJECT)
 	$(RX_OBJDUMP) -dr "$<"
+
+abi-probe: check-config $(ABI_OBJECT)
+
+$(ABI_OBJECT): abi_probe.c | $(BUILD_DIR)
+	$(RX_CC) $(RX_CPU_FLAGS) $(CFLAGS) -O0 -c "$<" -o "$@"
+
+inspect-abi: abi-probe
+	$(RX_OBJDUMP) -dr "$(ABI_OBJECT)"
 
 clean:
 	rm -rf "$(BUILD_DIR)"
