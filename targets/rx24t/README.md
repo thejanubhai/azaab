@@ -1,43 +1,77 @@
-# AZAAB RX24T bring-up: RX24T / RXv2
+# AZAAB RX24T bring-up
 
-Status: **source-level prototype only**. This directory does not contain an RX24T
-machine-code backend, verified startup code, linker script, peripheral drivers,
-or a flashable image.
+Status: **improved source-level prototype; target backend not implemented**.
 
-## Selected target
+## Target selection
 
 - Family: Renesas RX24T
 - ISA: RXv2
 - Intended first part: R5F524TAADFP#31
 - Intended first milestone: compile and run a minimal program on a verified
-  RX24T development board, then add peripheral access one interface at a time.
+  RX24T development board.
 
-The exact orderable part number and its memory map must be checked against the
-device marking and the matching Renesas hardware manual before a board profile
-or linker script is frozen.
+Confirm the exact orderable part number, package, memory map, pinout and
+peripheral availability against the chip marking and matching Renesas hardware
+manual before freezing a board profile or linker script.
 
-## What exists in this commit
+## Prototype
 
-- `examples/rx24t_thermostat.azb`: a bounded, ten-sample thermostat decision
-  prototype using AZAAB's existing language syntax and capability declarations.
-- It represents temperatures in centi-degrees Celsius.
-- It calls abstract HAL capabilities. These declarations do not implement ADC,
-  PWM, timers, serial communication, compressor control, or fault inputs.
-- The ten-sample loop is deliberately bounded because the current AZAAB language
-  specification has bounded `for` loops, not a bare-metal scheduler or a
-  supported infinite `loop` construct.
+See `examples/rx24t_thermostat.azb`.
 
-## Required backend work
+The source now includes:
+- Centi-degree Celsius units and explicit room/target plausibility bounds.
+- Separate hardware-fault and invalid-sensor paths.
+- A 0.50 C deadband and staged cooling requests.
+- A HAL validation function that returns bounded effective demands.
+- A manufacturer-defined safe-state operation.
+- Ten bounded samples for bring-up rather than an unsupported infinite loop.
 
-1. Add an RXv2 target model and instruction selection.
-2. Define ABI, register allocation, calling convention, object format and relocations.
-3. Implement reset/startup, interrupt vectors, exception/trap policy and linker layout
-   from the exact Renesas hardware manual.
-4. Integrate a verified RX toolchain for assembly/linking and compare generated output.
-5. Implement board-specific ADC, timers, PWM and communication HAL drivers.
-6. Run compiler tests, emulator or instruction-level tests where available, then
-   development-board tests with non-hazardous GPIO/ADC workloads.
-7. Only after independent safety review, consider an AC control interface.
+The declared RAM budget is a language-level static budget. It is not yet a
+complete proof of target stack, interrupt stack, runtime, HAL or compiler
+scratch memory.
+
+## HAL contract
+
+The board-specific implementation of `validate_and_limit_demand` must reject
+out-of-range requests and enforce the actual equipment's constraints, including
+compressor minimum off-time, restart delays, current and temperature limits,
+fan interlocks and permissible demand slew. These values must come from the
+manufacturer's documentation and measured board behavior, not guessed constants.
+
+`apply_oem_safe_state` must implement the manufacturer's documented fault
+response. It must not assume that switching every fan off is always safe.
+
+The abstract declarations are not drivers. They do not yet configure ADC,
+PWM, timers, watchdog, serial links or outdoor inverter communication.
+
+## Validation cases
+
+| Case | Inputs | Expected controller path |
+|---|---|---|
+| Cool room | Room 23.00 C, target 24.00 C | Zero compressor request, baseline fan request |
+| Deadband | Room 24.40 C, target 24.00 C | Zero compressor request |
+| Low demand | Room 24.60 C, target 24.00 C | 25% requested compressor, 40% requested fan |
+| Medium demand | Room 25.60 C, target 24.00 C | 50% requested compressor, 60% requested fan |
+| High demand | Room 30.00 C, target 24.00 C | 100% requested compressor and fan; HAL may limit |
+| Implausible room sensor | Room below -10.00 C or above 60.00 C | OEM safe state, status -2 |
+| Implausible setpoint | Target below 16.00 C or above 30.00 C | OEM safe state, status -2 |
+| Hardware fault | Fault input true | OEM safe state, status -1 |
+| HAL rejects demand | Approval false | OEM safe state, status -3 |
+
+These are expected source-level decisions, not test results from an AZAAB
+compiler, RX24T emulator, development board or physical AC.
+
+## Backend work still required
+
+1. RXv2 target model and instruction selection.
+2. ABI, register allocation, calling convention, object format and relocations.
+3. Reset/startup, interrupt vectors, trap policy and linker layout from the
+   exact Renesas hardware manual.
+4. Verified assembly/link integration and comparison against a known RX toolchain.
+5. Board-specific ADC, timer, PWM, watchdog and communication drivers.
+6. Compiler tests, instruction-level tests where available, then development-board
+   tests with non-hazardous GPIO/ADC workloads.
+7. Independent safety review before any AC control experiment.
 
 ## Safety boundary
 
