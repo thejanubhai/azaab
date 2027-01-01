@@ -38,3 +38,6 @@ jobs:
 
       - name: Build release binary
         run: cargo build --release
+
+      - name: Validate RX24T AZAAB source
+        run: cargo run --release -- check examples/rx24t_thermostat.azb
