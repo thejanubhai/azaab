@@ -27,7 +27,7 @@ $(BUILD_DIR):
 	mkdir -p "$(BUILD_DIR)"
 
 $(C_SOURCE): $(SOURCE) | $(BUILD_DIR)
-	$(AZAAB) build "$(SOURCE)" --target c99 -o "$@"
+	$(AZAAB) build "$(SOURCE)" --target rx24t -o "$@"
 
 compile: check-config $(OBJECT)
 
