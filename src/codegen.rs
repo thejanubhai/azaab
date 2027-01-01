@@ -477,7 +477,9 @@ impl Codegen {
                 for m in &dev.methods {
                     let fn_name = format!("azb_dev_{}_{}", dev.name, m.name);
                     let ret_c = c_ret_type(&m.ret_type);
-                    let params_c = m.params.iter()
+                    let params_c = m
+                        .params
+                        .iter()
                         .map(|p| c_param_decl(&p.name, &p.ty))
                         .collect::<Vec<_>>()
                         .join(", ");
