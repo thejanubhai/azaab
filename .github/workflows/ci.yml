@@ -38,3 +38,12 @@ jobs:
 
       - name: Build release binary
         run: cargo build --release
+
+      - name: Validate RX24T Azaab source
+        run: cargo run --release -- check examples/rx24t_thermostat.azb
+
+      - name: Emit freestanding RX24T C99 target
+        run: cargo run --release -- build examples/rx24t_thermostat.azb --target rx24t -o rx24t_thermostat.rx24t.c
+
+      - name: Verify freestanding HAL contract emission
+        run: python -c "from pathlib import Path; s=Path('rx24t_thermostat.rx24t.c').read_text(); assert '#include <stdio.h>' not in s; assert '#include <stdlib.h>' not in s; assert 'static void azb_dev_' not in s; assert 'extern void azb_dev_rx24t_hal_apply_oem_safe_state(' in s; assert 'azb_dev_rx24t_hal_read_room_temp_centi(' in s; assert 'azb_dev_rx24t_hal_request_compressor_percent(' in s"

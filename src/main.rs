@@ -23,7 +23,7 @@ use ast::{ExprKind, ScalarType, Type};
 use azm::{resolve_weight_path, AzmStreamReader, AzmTensor};
 use budget::BudgetReport;
 use bytecode::{compile_to_bytecode, BytecodeModule};
-use codegen::{compile_c_file, emit_c99, find_c_compiler, Target};
+use codegen::{compile_c_file, emit_c99, emit_rx24t_c99, find_c_compiler, Target};
 use diagnostics::{json_escape, render_diagnostics, Diagnostic, DiagnosticKind};
 use ir::IrPipeline;
 use lexer::Lexer;
@@ -69,7 +69,7 @@ fn print_help() {
     println!("USAGE:");
     println!("  azaab check <file.azb> [--json]");
     println!("  azaab ir <file.azb>");
-    println!("  azaab build <file.azb> [--target azbc|native|c99|wasm] [-o <output>]");
+    println!("  azaab build <file.azb> [--target azbc|native|c99|wasm|rx24t] [-o <output>]");
     println!("  azaab run <file.azb> [--backend vm|native]");
     println!("  azaab exec <file.azbc>");
     println!("  azaab pack <demo|input.csv> -o <out.azm> --dtype t2|i8|i32 --shape d1,d2");
@@ -308,14 +308,14 @@ fn cmd_build(args: &[String]) {
             "--target" => {
                 i += 1;
                 let Some(val) = args.get(i) else {
-                    eprintln!("error: `--target` requires azbc, native, c99, or wasm");
+                    eprintln!("error: `--target` requires azbc, native, c99, wasm, or rx24t");
                     process::exit(1);
                 };
                 target = match Target::from_str(val) {
                     Some(t) => t,
                     None => {
                         eprintln!(
-                            "error: invalid target '{}' (expected azbc, native, c99, or wasm)",
+                            "error: invalid target '{}' (expected azbc, native, c99, wasm, or rx24t)",
                             val
                         );
                         process::exit(1);
@@ -395,6 +395,18 @@ fn cmd_build(args: &[String]) {
             }
             print!("{}", artifact.report.format_ok());
             println!("emitted hardened C99: {}", c_path.display());
+        }
+        Target::Rx24t => {
+            let c_source =
+                emit_rx24t_c99(&artifact.checked, &artifact.report, &artifact.loaded_consts);
+            let c_path = output.unwrap_or_else(|| PathBuf::from(format!("{}.rx24t.c", stem)));
+            if let Err(e) = fs::write(&c_path, c_source) {
+                eprintln!("io error: failed to write `{}`: {}", c_path.display(), e);
+                process::exit(1);
+            }
+            print!("{}", artifact.report.format_ok());
+            println!("emitted freestanding RX24T C99: {}", c_path.display());
+            println!("note: external RX cross-compiler still performs machine-code generation");
         }
         Target::Native | Target::Wasm => {
             let c_source = emit_c99(&artifact.checked, &artifact.report, &artifact.loaded_consts);

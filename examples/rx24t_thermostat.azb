@@ -1,0 +1,124 @@
+// AZAAB RX24T thermostat controller - safer source-level prototype.
+//
+// NOT flashable firmware. The rx24t_hal methods below are capability contracts;
+// they still need board-specific implementations and safety validation.
+//
+// Temperature unit: centi-degrees Celsius (2460 = 24.60 C).
+// Percentages: integer 0..100. The HAL must reject values outside this range.
+
+budget ram = 128 B
+
+device rx24t_hal {
+    fn read_room_temp_centi(out: &mut i32)
+    fn read_target_temp_centi(out: &mut i32)
+    fn read_hardware_fault(out: &mut bool)
+
+    // Must enforce OEM limits, compressor minimum off-time, restart delay,
+    // current/temperature limits, fan interlocks and demand slew constraints.
+    // It returns bounded effective demands, not merely a yes/no approval.
+    fn validate_and_limit_demand(
+        requested_compressor_percent: i32,
+        requested_fan_percent: i32,
+        previous_compressor_percent: i32,
+        effective_compressor_percent: &mut i32,
+        effective_fan_percent: &mut i32,
+        approved: &mut bool
+    )
+
+    // Must implement the manufacturer's documented safe state.
+    // Do not assume that turning every fan off is always safe.
+    fn apply_oem_safe_state()
+    fn set_indoor_fan_percent(percent: i32)
+    fn request_compressor_percent(percent: i32)
+    fn report_status(code: i32)
+}
+
+fn main() {
+    let mut room_temp: i32 = 0
+    let mut target_temp: i32 = 2400
+    let mut hardware_fault: bool = false
+    let mut sensor_valid: bool = false
+    let mut approved: bool = false
+
+    let mut requested_compressor: i32 = 0
+    let mut requested_fan: i32 = 30
+    let mut effective_compressor: i32 = 0
+    let mut effective_fan: i32 = 30
+    let mut previous_compressor: i32 = 0
+
+    // Bounded bring-up run: ten samples. A production controller needs a
+    // target-supported periodic scheduler and watchdog integration.
+    for cycle in 0..10 {
+        rx24t_hal.read_room_temp_centi(&mut room_temp)
+        rx24t_hal.read_target_temp_centi(&mut target_temp)
+        rx24t_hal.read_hardware_fault(&mut hardware_fault)
+
+        sensor_valid = true
+
+        // Plausibility bounds: room -10.00..60.00 C; target 16.00..30.00 C.
+        if room_temp < -1000 {
+            sensor_valid = false
+        } else if room_temp > 6000 {
+            sensor_valid = false
+        }
+
+        if target_temp < 1600 {
+            sensor_valid = false
+        } else if target_temp > 3000 {
+            sensor_valid = false
+        }
+
+        requested_compressor = 0
+        requested_fan = 30
+        effective_compressor = 0
+        effective_fan = 30
+        approved = false
+
+        if hardware_fault {
+            rx24t_hal.apply_oem_safe_state()
+            previous_compressor = 0
+            rx24t_hal.report_status(-1)
+        } else if !sensor_valid {
+            rx24t_hal.apply_oem_safe_state()
+            previous_compressor = 0
+            rx24t_hal.report_status(-2)
+        } else {
+            let difference: i32 = room_temp - target_temp
+
+            // Simple staged demand with a 0.50 C deadband.
+            if difference > 500 {
+                requested_compressor = 100
+                requested_fan = 100
+            } else if difference > 300 {
+                requested_compressor = 75
+                requested_fan = 80
+            } else if difference > 150 {
+                requested_compressor = 50
+                requested_fan = 60
+            } else if difference > 50 {
+                requested_compressor = 25
+                requested_fan = 40
+            }
+
+            rx24t_hal.validate_and_limit_demand(
+                requested_compressor,
+                requested_fan,
+                previous_compressor,
+                &mut effective_compressor,
+                &mut effective_fan,
+                &mut approved
+            )
+
+            if approved {
+                rx24t_hal.request_compressor_percent(effective_compressor)
+                rx24t_hal.set_indoor_fan_percent(effective_fan)
+                previous_compressor = effective_compressor
+                rx24t_hal.report_status(effective_compressor)
+            } else {
+                rx24t_hal.apply_oem_safe_state()
+                previous_compressor = 0
+                rx24t_hal.report_status(-3)
+            }
+        }
+    }
+}
